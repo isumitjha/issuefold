@@ -1,0 +1,32 @@
+[
+    {
+        "url": "https://api.github.com/repos/acme/web/issues/comments/9001",
+        "html_url": "https://github.com/acme/web/issues/12#issuecomment-9001",
+        "issue_url": "https://api.github.com/repos/acme/web/issues/12",
+        "id": 9001,
+        "user": { "login": "dee", "id": 5102, "type": "User" },
+        "created_at": "2026-01-11T09:00:00Z",
+        "updated_at": "2026-01-11T09:00:00Z",
+        "author_association": "MEMBER",
+        "body": "I'll look at the CSS variables first."
+    },
+    {
+        "url": "https://api.github.com/repos/acme/web/issues/comments/9002",
+        "html_url": "https://github.com/acme/web/issues/14#issuecomment-9002",
+        "issue_url": "https://api.github.com/repos/acme/web/issues/14",
+        "id": 9002,
+        "user": { "login": "outside-reporter", "id": 7777, "type": "User" },
+        "created_at": "2026-01-16T09:00:00Z",
+        "updated_at": "2026-01-16T09:00:00Z",
+        "author_association": "NONE",
+        "body": "Still happens on 1.4."
+    },
+    {
+        "url": "https://api.github.com/repos/acme/web/issues/comments/9003",
+        "issue_url": "https://api.github.com/repos/acme/web/issues/13",
+        "id": 9003,
+        "user": { "login": "ben", "id": 5101, "type": "User" },
+        "created_at": "2026-01-11T09:30:00Z",
+        "body": "A comment on the pull request, which is not imported."
+    }
+]

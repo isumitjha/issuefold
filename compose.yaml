@@ -1,0 +1,32 @@
+# Self-hosting issuefold with Docker Compose.
+#
+# 1. Set ISSUEFOLD_BASE_URL below to the address people will use.
+# 2. docker compose up -d, then create a workspace and its first admin:
+#    docker compose exec issuefold node dist/bin.js create-workspace \
+#      --slug acme --name "Acme" --admin-email you@example.com --yes
+#    and open the setupUrl it prints to choose your password.
+#
+# Put a reverse proxy that serves HTTPS in front of port 8080.
+services:
+  issuefold:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ISSUEFOLD_BASE_URL: https://issues.example.com
+      # The reverse proxy sets X-Forwarded-For; without this every visitor shares its IP
+      # and its rate limits.
+      ISSUEFOLD_TRUST_PROXY: "1"
+    volumes:
+      - issuefold-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  issuefold-data:

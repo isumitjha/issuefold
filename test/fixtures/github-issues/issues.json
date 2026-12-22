@@ -1,0 +1,94 @@
+[
+    [
+        {
+            "url": "https://api.github.com/repos/acme/web/issues/12",
+            "html_url": "https://github.com/acme/web/issues/12",
+            "id": 3100012,
+            "node_id": "I_kwDOAAAbWc4AL0xM",
+            "number": 12,
+            "title": "Dark mode for the settings page",
+            "user": { "login": "ben", "id": 5101, "type": "User" },
+            "labels": [
+                { "id": 61, "name": "enhancement", "color": "a2eeef", "default": true },
+                { "id": 62, "name": "ui", "color": "1d76db", "default": false }
+            ],
+            "state": "open",
+            "locked": false,
+            "assignee": { "login": "dee", "id": 5102, "type": "User" },
+            "assignees": [{ "login": "dee", "id": 5102, "type": "User" }],
+            "milestone": {
+                "id": 71,
+                "number": 3,
+                "title": "v2.0",
+                "state": "open",
+                "due_on": "2026-09-01T07:00:00Z"
+            },
+            "comments": 2,
+            "created_at": "2026-01-10T09:00:00Z",
+            "updated_at": "2026-01-12T15:00:00Z",
+            "closed_at": null,
+            "author_association": "MEMBER",
+            "body": "The settings page ignores the system theme.",
+            "state_reason": null
+        },
+        {
+            "url": "https://api.github.com/repos/acme/web/issues/13",
+            "html_url": "https://github.com/acme/web/pull/13",
+            "id": 3100013,
+            "number": 13,
+            "title": "Fix the build",
+            "user": { "login": "ben", "id": 5101, "type": "User" },
+            "labels": [],
+            "state": "closed",
+            "assignee": null,
+            "milestone": null,
+            "comments": 0,
+            "created_at": "2026-01-11T09:00:00Z",
+            "updated_at": "2026-01-11T10:00:00Z",
+            "closed_at": "2026-01-11T10:00:00Z",
+            "body": "A pull request; the issues API lists these too.",
+            "pull_request": {
+                "url": "https://api.github.com/repos/acme/web/pulls/13",
+                "merged_at": "2026-01-11T10:00:00Z"
+            }
+        }
+    ],
+    [
+        {
+            "url": "https://api.github.com/repos/acme/web/issues/14",
+            "html_url": "https://github.com/acme/web/issues/14",
+            "id": 3100014,
+            "number": 14,
+            "title": "Crash when the avatar is missing",
+            "user": { "login": "outside-reporter", "id": 7777, "type": "User" },
+            "labels": [{ "id": 63, "name": "bug", "color": "d73a4a", "default": true }],
+            "state": "closed",
+            "assignee": null,
+            "milestone": null,
+            "comments": 1,
+            "created_at": "2026-01-15T09:00:00Z",
+            "updated_at": "2026-01-20T09:00:00Z",
+            "closed_at": "2026-01-20T09:00:00Z",
+            "body": null,
+            "state_reason": "completed"
+        },
+        {
+            "url": "https://api.github.com/repos/acme/web/issues/15",
+            "html_url": "https://github.com/acme/web/issues/15",
+            "id": 3100015,
+            "number": 15,
+            "title": "Support Internet Explorer",
+            "user": { "login": "outside-reporter", "id": 7777, "type": "User" },
+            "labels": [],
+            "state": "closed",
+            "assignee": null,
+            "milestone": null,
+            "comments": 0,
+            "created_at": "2026-01-16T09:00:00Z",
+            "updated_at": "2026-01-17T09:00:00Z",
+            "closed_at": "2026-01-17T09:00:00Z",
+            "body": "<img src=x onerror=alert(1)> please",
+            "state_reason": "not_planned"
+        }
+    ]
+]

@@ -1,0 +1,215 @@
+{
+    "teams": {
+        "nodes": [
+            {
+                "id": "5c1b6f0e-0b8a-4d55-9f0e-2a7c1d3e4f01",
+                "key": "APP",
+                "name": "App",
+                "private": false,
+                "states": {
+                    "nodes": [
+                        { "id": "st-triage", "name": "Triage", "type": "triage", "position": 0 },
+                        { "id": "st-backlog", "name": "Backlog", "type": "backlog", "position": 1 },
+                        { "id": "st-todo", "name": "Todo", "type": "unstarted", "position": 2 },
+                        {
+                            "id": "st-doing",
+                            "name": "In Progress",
+                            "type": "started",
+                            "position": 3
+                        },
+                        { "id": "st-done", "name": "Done", "type": "completed", "position": 4 },
+                        {
+                            "id": "st-cancel",
+                            "name": "Canceled",
+                            "type": "canceled",
+                            "position": 5
+                        },
+                        { "id": "st-dup", "name": "Duplicate", "type": "canceled", "position": 6 }
+                    ]
+                }
+            },
+            {
+                "id": "9a8e7d6c-5b4a-4f3e-8d2c-1b0a9f8e7d02",
+                "key": "SEC",
+                "name": "Security team",
+                "private": true,
+                "states": {
+                    "nodes": [
+                        { "id": "sec-todo", "name": "Todo", "type": "unstarted", "position": 0 },
+                        {
+                            "id": "sec-review",
+                            "name": "Needs review",
+                            "type": "started",
+                            "position": 1
+                        },
+                        { "id": "sec-done", "name": "Done", "type": "completed", "position": 2 }
+                    ]
+                }
+            }
+        ],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    },
+    "users": {
+        "nodes": [
+            {
+                "id": "u-ben",
+                "name": "Ben Ortiz",
+                "displayName": "ben",
+                "email": "BEN@example.com",
+                "active": true
+            },
+            {
+                "id": "u-ext",
+                "name": "Former Contractor",
+                "displayName": "contractor",
+                "email": "contractor@elsewhere.example",
+                "active": false
+            }
+        ],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    },
+    "issueLabels": {
+        "nodes": [
+            { "id": "l-bug", "name": "Bug", "color": "#eb5757" },
+            { "id": "l-perf", "name": "Performance, speed", "color": "#f2c94c" },
+            { "id": "l-bad", "name": "Odd colour", "color": "red; background: url(x)" }
+        ],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    },
+    "projects": {
+        "nodes": [
+            {
+                "id": "p-onboarding",
+                "name": "Onboarding revamp",
+                "description": "Make the first ten minutes better.",
+                "state": "started",
+                "targetDate": "2026-08-31",
+                "lead": { "id": "u-ben" },
+                "projectMilestones": {
+                    "nodes": [{ "id": "m-beta", "name": "Beta", "targetDate": "2026-07-15" }]
+                }
+            }
+        ],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    },
+    "issues": {
+        "nodes": [
+            {
+                "id": "i-101",
+                "identifier": "APP-101",
+                "number": 101,
+                "title": "Sign-up form loses input on back",
+                "description": "Steps:\n\n1. Fill the form\n2. Press back\n\n<script>alert('x')</script>",
+                "priority": 2,
+                "estimate": 3,
+                "dueDate": "2026-07-01",
+                "createdAt": "2026-03-02T10:00:00.000Z",
+                "updatedAt": "2026-03-05T16:20:00.000Z",
+                "startedAt": "2026-03-03T09:00:00.000Z",
+                "completedAt": null,
+                "canceledAt": null,
+                "team": { "id": "5c1b6f0e-0b8a-4d55-9f0e-2a7c1d3e4f01" },
+                "state": { "id": "st-doing" },
+                "assignee": { "id": "u-ben" },
+                "creator": { "id": "u-ext" },
+                "parent": null,
+                "project": { "id": "p-onboarding" },
+                "projectMilestone": { "id": "m-beta" },
+                "labels": { "nodes": [{ "id": "l-bug" }, { "id": "l-perf" }] },
+                "comments": {
+                    "nodes": [
+                        {
+                            "id": "c-1",
+                            "body": "Reproduced on mobile too.",
+                            "createdAt": "2026-03-02T11:00:00.000Z",
+                            "user": { "id": "u-ben" }
+                        },
+                        {
+                            "id": "c-2",
+                            "body": "I can take this next week.",
+                            "createdAt": "2026-03-02T12:00:00.000Z",
+                            "user": { "id": "u-ext" }
+                        }
+                    ]
+                },
+                "relations": { "nodes": [{ "type": "blocks", "relatedIssue": { "id": "i-102" } }] }
+            },
+            {
+                "id": "i-102",
+                "identifier": "APP-102",
+                "number": 102,
+                "title": "Release the new sign-up flow",
+                "description": "",
+                "priority": 0,
+                "estimate": null,
+                "dueDate": null,
+                "createdAt": "2026-03-04T10:00:00.000Z",
+                "updatedAt": "2026-03-04T10:00:00.000Z",
+                "startedAt": null,
+                "completedAt": null,
+                "canceledAt": null,
+                "team": { "id": "5c1b6f0e-0b8a-4d55-9f0e-2a7c1d3e4f01" },
+                "state": { "id": "st-triage" },
+                "assignee": null,
+                "creator": { "id": "u-ben" },
+                "parent": null,
+                "project": null,
+                "projectMilestone": null,
+                "labels": { "nodes": [] },
+                "comments": { "nodes": [] },
+                "relations": { "nodes": [{ "type": "related", "relatedIssue": { "id": "i-101" } }] }
+            },
+            {
+                "id": "i-103",
+                "identifier": "APP-103",
+                "number": 103,
+                "title": "Validate the email field",
+                "description": "Part of the sign-up work.",
+                "priority": 4,
+                "estimate": 1,
+                "dueDate": null,
+                "createdAt": "2026-03-05T10:00:00.000Z",
+                "updatedAt": "2026-03-06T10:00:00.000Z",
+                "startedAt": "2026-03-05T12:00:00.000Z",
+                "completedAt": "2026-03-06T10:00:00.000Z",
+                "canceledAt": null,
+                "team": { "id": "5c1b6f0e-0b8a-4d55-9f0e-2a7c1d3e4f01" },
+                "state": { "id": "st-done" },
+                "assignee": { "id": "u-ext" },
+                "creator": { "id": "u-ben" },
+                "parent": { "id": "i-101" },
+                "project": null,
+                "projectMilestone": null,
+                "labels": { "nodes": [] },
+                "comments": { "nodes": [] },
+                "relations": { "nodes": [] }
+            },
+            {
+                "id": "i-7",
+                "identifier": "SEC-7",
+                "number": 7,
+                "title": "Rotate the session signing key",
+                "description": "Quarterly rotation.",
+                "priority": 1,
+                "estimate": null,
+                "dueDate": null,
+                "createdAt": "2026-02-01T10:00:00.000Z",
+                "updatedAt": "2026-02-01T10:00:00.000Z",
+                "startedAt": null,
+                "completedAt": null,
+                "canceledAt": null,
+                "team": { "id": "9a8e7d6c-5b4a-4f3e-8d2c-1b0a9f8e7d02" },
+                "state": { "id": "sec-review" },
+                "assignee": null,
+                "creator": null,
+                "parent": null,
+                "project": null,
+                "projectMilestone": null,
+                "labels": { "nodes": [] },
+                "comments": { "nodes": [] },
+                "relations": { "nodes": [] }
+            }
+        ],
+        "pageInfo": { "hasNextPage": false, "endCursor": null }
+    }
+}

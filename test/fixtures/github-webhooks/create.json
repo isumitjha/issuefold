@@ -1,0 +1,17 @@
+{
+    "ref": "feature/ENG-3-dark-mode",
+    "ref_type": "branch",
+    "master_branch": "main",
+    "description": null,
+    "pusher_type": "user",
+    "repository": {
+        "id": 7001,
+        "name": "web",
+        "full_name": "acme/web",
+        "private": false,
+        "owner": { "login": "acme", "id": 9001, "type": "Organization" },
+        "html_url": "https://github.com/acme/web",
+        "default_branch": "main"
+    },
+    "sender": { "login": "octo-dev", "id": 5001, "type": "User" }
+}
