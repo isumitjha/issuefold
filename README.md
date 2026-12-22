@@ -8,7 +8,7 @@ Teams plan work in issues, and more and more of that work is now done by coding 
 
 ## What works today
 
-- **Issues.** Workspaces with teams; each team has its own workflow of states (backlog, not started, started, done, canceled), and issue keys like `ENG-12`. Issues have a title, a Markdown description, priority, estimate, labels, assignee, due date, sub-issues, and relations (blocks, blocked by, duplicates, related). Comments, and a full history of every change.
+- **Issues.** Workspaces with teams; each team has its own workflow of states (backlog, not started, started, done, canceled), and issue keys like `ENG-12`. Issues have a title, a Markdown description, priority, estimate, labels, assignee, due date, sub-issues, and relations (blocks, blocked by, duplicates, related). Comments, and a full history of every change. An issue can move to another team: it gets the next key there (ENG-12 becomes WEB-4), keeps its state by name or kind, and its old key, in links and in branch names, still leads to it. It leaves its cycle, since cycles belong to a team, and a claimed issue moves only once the claim is released.
 - **Projects and cycles.** Projects with milestones and progress. Cycles of one to eight weeks per team; when a cycle ends, its unfinished issues roll over into the next one on their own.
 - **Search and views.** Full-text search over titles, descriptions and acceptance criteria (SQLite FTS5, with stemming and prefixes), and saved filters you keep to yourself or share.
 - **Agents as teammates.** Agent accounts with their own API tokens, limited by scope and by team. Issues marked **agent-ready** carry acceptance criteria; an agent claims one atomically (of any number of agents at once, exactly one wins) for as long as it keeps updating it, works on it, records its branch and pull request, and closes it or gives it back with a note. Every board has an **agent lane**: which agent is on what, when it last did something, and its branch and PR.
@@ -155,6 +155,7 @@ issuefold list-issues --workspace acme --team ENG --open true
 issuefold update-issue --workspace acme --issue ENG-12 --state "In Review"         # dry run
 issuefold update-issue --workspace acme --issue ENG-12 --state "In Review" --yes
 issuefold update-team --workspace acme --team ENG --cycle-weeks 2 --yes
+issuefold move-issue --workspace acme --issue ENG-12 --team WEB --yes                # now WEB-4
 ```
 
 On the server, commands use the database directly as the operator. Elsewhere, create a token (**your name → API tokens**) and set `ISSUEFOLD_URL` and `ISSUEFOLD_TOKEN`. Over HTTP, send `Authorization: Bearer ifd_…` and add `?dryRun=true` to any change.
@@ -167,7 +168,7 @@ On the server, commands use the database directly as the operator. Elsewhere, cr
 
 **Claims.** A claim runs in one write transaction that takes SQLite's write lock before it reads, and its update only matches an unclaimed issue. Tests race eight agents in separate threads, each with its own database connection, over the same issues: each issue goes to exactly one. Issues that are not agent-ready, are closed, or are blocked by an open issue can't be claimed. Only the claimer or an admin can release a claim. A claim is a lease: every change or comment the agent makes on the issue renews it, and so does claiming it again. When a team's claim time (24 hours unless an admin sets another, or none) passes with no update, the claim is released, the issue goes back to not started, and the board marks it as a stale claim until another agent takes it.
 
-**Private teams.** Their issues, cycles, comments and history are seen only by their members and admins, and look exactly like missing ones to everyone else: in pages, API answers, search, lists, relations, sub-issues, the agent lane, label counts, project progress and shared views. A public issue's history says "a hidden issue" instead of naming one, a relation to a hidden issue can't be removed by someone who can't see it, and the Linear importer won't pour a private team into a public one. Webhook answers to GitHub count issues and never name them.
+**Private teams.** Their issues, cycles, comments and history are seen only by their members and admins, and look exactly like missing ones to everyone else: in pages, API answers, search, lists, relations, sub-issues, the agent lane, label counts, project progress and shared views. A public issue's history says "a hidden issue" instead of naming one, a relation to a hidden issue can't be removed by someone who can't see it, and the Linear importer won't pour a private team into a public one. Moving an issue out of a private team shows it to everyone who can see its new team, but its old key works only for people who can also see the private team, and its history says "another team" to everyone else. Webhook answers to GitHub count issues and never name them.
 
 **GitHub webhooks.** Each linked repository has its own secret, and each delivery's HMAC-SHA256 signature is checked in constant time before anything in it is read. A delivery must also be about the linked repository. Repeated deliveries are ignored by their delivery ID and by a digest of their body, so a captured delivery can't be replayed under a new ID. Links in payloads are kept only if they point to github.com. Bad signatures are written to the audit log.
 
@@ -187,7 +188,7 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 ## What is missing
 
-Not built yet: notifications (email or in-app), mentions, file attachments, issue templates, custom fields, triage rules, SLAs, roadmaps across projects, initiatives, insights and charts, Slack and other integrations, outgoing webhooks, real-time updates between open pages, moving issues between teams, archived issues, single sign-on, translations, and importing cycles from Linear.
+Not built yet: notifications (email or in-app), mentions, file attachments, issue templates, custom fields, triage rules, SLAs, roadmaps across projects, initiatives, insights and charts, Slack and other integrations, outgoing webhooks, real-time updates between open pages, archived issues, single sign-on, translations, and importing cycles from Linear.
 
 ## How it is built
 

@@ -81,6 +81,7 @@ const HANDLERS: Record<
     getIssue: issues.getIssue,
     updateIssue: issues.updateIssue,
     deleteIssue: issues.deleteIssue,
+    moveIssue: issues.moveIssue,
     closeIssue: issues.closeIssue,
     claimIssue: issues.claimIssue,
     releaseIssue: issues.releaseIssue,

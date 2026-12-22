@@ -277,18 +277,39 @@ export interface IssueRow {
 
 export const ISSUE_KEY = /^([A-Za-z][A-Za-z0-9]{1,6})-(\d{1,9})$/;
 
-/** An issue the viewer may see, by its key, or 404. Issues of hidden teams are never found. */
+/**
+ * An issue the viewer may see, by its key, or 404. Issues of hidden teams are never found. A key
+ * the issue had before it moved to another team finds it too, but only for viewers who can see
+ * that team as well, so a private team's keys never show outside it.
+ */
 export function visibleIssue(ctx: Ctx, v: Viewer, key: unknown): IssueRow {
     const m = ISSUE_KEY.exec(String(key ?? "").trim());
     const missing = () => notFound(`no issue ${String(key)}`);
     if (!m) throw missing();
+    const where = { w: v.workspace.id, k: m[1] as string, n: Number(m[2]) };
+    const visible = visibleTeamIds(ctx, v);
     const row = ctx.db.get<IssueRow>(
         `SELECT i.* FROM issues i JOIN teams t ON t.id = i.team_id
          WHERE t.workspace_id = $w AND t.key = $k AND i.number = $n`,
-        { w: v.workspace.id, k: m[1] as string, n: Number(m[2]) },
+        where,
     );
-    if (row === undefined || !visibleTeamIds(ctx, v).includes(row.team_id)) throw missing();
-    return row;
+    if (row !== undefined) {
+        if (!visible.includes(row.team_id)) throw missing();
+        return row;
+    }
+    const moved = ctx.db.get<IssueRow & { old_team: number }>(
+        `SELECT i.*, a.team_id AS old_team FROM issue_aliases a JOIN teams t ON t.id = a.team_id
+         JOIN issues i ON i.id = a.issue_id WHERE t.workspace_id = $w AND t.key = $k AND a.number = $n`,
+        where,
+    );
+    if (
+        moved === undefined ||
+        !visible.includes(moved.old_team) ||
+        !visible.includes(moved.team_id)
+    )
+        throw missing();
+    const { old_team: _, ...issue } = moved;
+    return issue;
 }
 
 export function issueKey(ctx: Ctx, issue: { team_id: number; number: number }): string {

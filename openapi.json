@@ -4163,6 +4163,151 @@
                 ]
             }
         },
+        "/api/workspaces/{workspace}/issues/{issue}/move": {
+            "post": {
+                "operationId": "moveIssue",
+                "summary": "Move an issue to another team: it gets a key there, and its old key keeps finding it",
+                "description": "Needs the write scope.",
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "Workspace slug",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 40
+                        }
+                    },
+                    {
+                        "name": "issue",
+                        "in": "path",
+                        "required": true,
+                        "description": "Issue key, such as ENG-12",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 20
+                        }
+                    },
+                    {
+                        "name": "dryRun",
+                        "in": "query",
+                        "required": false,
+                        "description": "Validate and run the change, then undo it; the answer is { dryRun: true, result }",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IssueResult"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sign in first, or send an API token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not allowed: the role or the token's scopes don't permit it",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found (private teams and their issues look missing to people who can't see them)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflicts with the current state, such as an issue another agent claimed first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Rate limited; see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "team": {
+                                        "type": "string",
+                                        "maxLength": 7,
+                                        "description": "Key of the team to move it to"
+                                    },
+                                    "state": {
+                                        "type": "string",
+                                        "maxLength": 40,
+                                        "description": "A state of that team; default: the one with the same name, or of the same type"
+                                    },
+                                    "dryRun": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": ["team"]
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "session": []
+                    }
+                ]
+            }
+        },
         "/api/workspaces/{workspace}/issues/{issue}/close": {
             "post": {
                 "operationId": "closeIssue",

@@ -513,6 +513,25 @@ export const OPERATIONS = [
     ),
     op("deleteIssue", "DELETE", I, "Delete an issue", "admin", [WS, ISSUE], "Removed"),
     op(
+        "moveIssue",
+        "POST",
+        `${I}/move`,
+        "Move an issue to another team: it gets a key there, and its old key keeps finding it",
+        "write",
+        [
+            WS,
+            ISSUE,
+            b("team", "string", "Key of the team to move it to", { ...req, max: 7 }),
+            b(
+                "state",
+                "string",
+                "A state of that team; default: the one with the same name, or of the same type",
+                { max: 40 },
+            ),
+        ],
+        "IssueResult",
+    ),
+    op(
         "closeIssue",
         "POST",
         `${I}/close`,

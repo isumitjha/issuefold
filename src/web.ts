@@ -533,6 +533,9 @@ export class Web {
                 const r = call("getIssue", { issue: second });
                 if (r.status === 404) return this.notFound(c, ws);
                 const d = data<pages.IssueDetail>(r);
+                // A key from before the issue moved to another team.
+                if (d.issue.key !== second.toUpperCase())
+                    return redirect(`/${ws.slug}/issue/${d.issue.key}`);
                 const teams = data<{ teams: pages.TeamJson[] }>(call("listTeams")).teams;
                 return page(
                     200,
@@ -766,6 +769,7 @@ export class Web {
                 );
             }
             case "createIssue":
+            case "moveIssue":
                 return redirect(`/${ws.slug}/issue/${(d.issue as { key: string }).key}`);
             case "deleteIssue":
                 return redirect(`/${ws.slug}`);
