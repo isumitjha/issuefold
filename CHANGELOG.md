@@ -4,6 +4,10 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+### Added
+
+- `issuefold import linear` reads every comment of an issue from Linear's API, page by page, instead of only the first 100.
+
 ## [0.1.0]
 
 ### Added

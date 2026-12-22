@@ -403,10 +403,18 @@ const QUERIES: Record<string, string> = {
         id identifier number title description priority estimate dueDate createdAt updatedAt startedAt
         completedAt canceledAt team { id } state { id } assignee { id } creator { id } parent { id }
         project { id } projectMilestone { id } labels { nodes { id } }
-        comments(first: 100) { nodes { id body createdAt user { id } } }
+        comments(first: 100) { nodes { id body createdAt user { id } }
+            pageInfo { hasNextPage endCursor } }
         relations(first: 50) { nodes { type relatedIssue { id } } } }
         pageInfo { hasNextPage endCursor } } }`,
 };
+
+/** One issue's comments after the first 100, which come with the issue itself. */
+const MORE_COMMENTS = `query ($id: String!, $after: String) { issue(id: $id) {
+    comments(first: 100, after: $after) { nodes { id body createdAt user { id } }
+        pageInfo { hasNextPage endCursor } } } }`;
+
+const MAX_PAGES = 2000;
 
 /**
  * Reads everything the importer needs from Linear's GraphQL API, read-only, page by page. The
@@ -417,26 +425,29 @@ export async function fetchLinear(
     opts: { fetch?: typeof fetch; log?: (line: string) => void } = {},
 ): Promise<LinearExport> {
     const fetchFn = opts.fetch ?? fetch;
+    const ask = async (query: string, variables: Record<string, unknown>) => {
+        const res = await fetchFn(LINEAR_API, {
+            method: "POST",
+            headers: { authorization: key, "content-type": "application/json" },
+            body: JSON.stringify({ query, variables }),
+            redirect: "error",
+            signal: AbortSignal.timeout(30_000),
+        });
+        const answer = obj(await res.json().catch(() => ({})));
+        if (!res.ok || Array.isArray(answer.errors)) {
+            const first = obj((answer.errors as unknown[] | undefined)?.[0]).message;
+            throw new ImportError(
+                `Linear answered ${res.status}${first ? `: ${String(first)}` : ""}`,
+            );
+        }
+        return obj(answer.data);
+    };
     const out: Record<string, { nodes: unknown[] }> = {};
     for (const [name, query] of Object.entries(QUERIES)) {
         const all: unknown[] = [];
         let after: string | null = null;
-        for (let page = 0; page < 2000; page++) {
-            const res = await fetchFn(LINEAR_API, {
-                method: "POST",
-                headers: { authorization: key, "content-type": "application/json" },
-                body: JSON.stringify({ query, variables: { after } }),
-                redirect: "error",
-                signal: AbortSignal.timeout(30_000),
-            });
-            const answer = obj(await res.json().catch(() => ({})));
-            if (!res.ok || Array.isArray(answer.errors)) {
-                const first = obj((answer.errors as unknown[] | undefined)?.[0]).message;
-                throw new ImportError(
-                    `Linear answered ${res.status}${first ? `: ${String(first)}` : ""}`,
-                );
-            }
-            const conn = obj(obj(answer.data)[name]);
+        for (let page = 0; page < MAX_PAGES; page++) {
+            const conn = obj((await ask(query, { after }))[name]);
             all.push(...nodes(conn));
             const info = obj(conn.pageInfo);
             if (info.hasNextPage !== true || typeof info.endCursor !== "string") break;
@@ -445,5 +456,23 @@ export async function fetchLinear(
         opts.log?.(`${name}: ${all.length}`);
         out[name] = { nodes: all };
     }
+    let more = 0;
+    for (const issue of (out.issues?.nodes ?? []).map(obj)) {
+        const first = obj(issue.comments);
+        const all: unknown[] = nodes(first);
+        let info = obj(first.pageInfo);
+        for (let page = 0; page < MAX_PAGES; page++) {
+            if (info.hasNextPage !== true || typeof info.endCursor !== "string") break;
+            const conn = obj(
+                obj((await ask(MORE_COMMENTS, { id: issue.id, after: info.endCursor })).issue)
+                    .comments,
+            );
+            more += nodes(conn).length;
+            all.push(...nodes(conn));
+            info = obj(conn.pageInfo);
+        }
+        issue.comments = { nodes: all };
+    }
+    if (more > 0) opts.log?.(`comments past the first 100 of an issue: ${more}`);
     return out;
 }
