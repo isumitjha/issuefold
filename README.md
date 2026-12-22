@@ -132,7 +132,7 @@ issuefold import linear --workspace acme          # a dry run: reads everything,
 issuefold import linear --workspace acme --yes    # the import
 ```
 
-`--file export.json` imports a saved answer of the same queries instead. Issues keep their keys (APP-101 stays APP-101) when the number is free. Triage states become backlog states. A private Linear team whose key matches a public team here is refused, in the dry run too, so its issues can't become visible to everyone by accident: make the team private first, or pass `--merge-private-into-public`. People are matched by email; nobody gets an account or a role from an import, and people who are not members are listed in the report, kept as authors' names on issues and comments. Not imported yet: cycles, attachments, reactions, and comments past the first 100 on an issue.
+`--file export.json` imports a saved answer of the same queries instead. Issues keep their keys (APP-101 stays APP-101) when the number is free. Triage states become backlog states. A private Linear team whose key matches a public team here is refused, in the dry run too, so its issues can't become visible to everyone by accident: make the team private first, or pass `--merge-private-into-public`. People are matched by email; nobody gets an account or a role from an import, and people who are not members are listed in the report, kept as authors' names on issues and comments. Every comment of an issue comes over: an issue with more than 100 gets the rest page by page. Not imported yet: cycles, attachments and reactions.
 
 **From GitHub Issues.** Save a repository's issues and comments with the GitHub CLI, then import them into a team:
 

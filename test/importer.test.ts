@@ -250,6 +250,66 @@ describe("importing from Linear", () => {
             "Linear answered 401: Authentication required",
         );
     });
+    it("reads every comment of an issue that has more than one page of them", async () => {
+        const full = linear();
+        const comment = (n: number) => ({
+            id: `c-more-${n}`,
+            body: `Comment ${n}`,
+            createdAt: `2026-03-0${3 + n}T10:00:00.000Z`,
+            user: { id: "u-ben" },
+        });
+        const [first] = full.issues.nodes;
+        first.comments.pageInfo = { hasNextPage: true, endCursor: "comments-1" };
+        const asked: { id: unknown; after: unknown }[] = [];
+        const fake = (async (_url: string | URL | Request, init?: RequestInit) => {
+            const req = JSON.parse(String(init?.body)) as {
+                query: string;
+                variables: { id?: string; after: string | null };
+            };
+            const name = /\{\s*(\w+)\(/.exec(req.query)?.[1] as string;
+            if (name !== "issue")
+                return new Response(
+                    JSON.stringify({ data: { [name]: { ...full[name], pageInfo: {} } } }),
+                );
+            asked.push({ id: req.variables.id, after: req.variables.after });
+            const more = req.variables.after === "comments-1";
+            return new Response(
+                JSON.stringify({
+                    data: {
+                        issue: {
+                            comments: {
+                                nodes: more ? [comment(1), comment(2)] : [comment(3)],
+                                pageInfo: {
+                                    hasNextPage: more,
+                                    endCursor: more ? "comments-2" : null,
+                                },
+                            },
+                        },
+                    },
+                }),
+            );
+        }) as typeof fetch;
+        const data = await fetchLinear("lin_api_test", { fetch: fake });
+        // Only the issue with more comments costs extra requests.
+        expect(asked).toEqual([
+            { id: "i-101", after: "comments-1" },
+            { id: "i-101", after: "comments-2" },
+        ]);
+        const w = world();
+        const report = w.app.db.tx(() => importLinear(w.app.ctx, w.ws, data, false));
+        expect(report.comments).toBe(5);
+        expect(
+            w
+                .call(OPERATOR, "getIssue", { ...W, issue: "APP-101" })
+                .data.comments.map((c: { body: string }) => c.body),
+        ).toEqual([
+            "Reproduced on mobile too.",
+            "I can take this next week.",
+            "Comment 1",
+            "Comment 2",
+            "Comment 3",
+        ]);
+    });
 });
 
 describe("importing from GitHub Issues", () => {
