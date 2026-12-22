@@ -12,6 +12,7 @@ import {
     isAdmin,
     isNone,
     iso,
+    issueKey,
     line,
     type P,
     requireScope,
@@ -264,20 +265,25 @@ export function searchIssues(ctx: Ctx, v: Viewer, p: P) {
 
 // --- creating and changing ------------------------------------------------------------------
 
+/** Whether someone may work on a team's issues: any team, or a private one they are in. */
+function canWorkIn(ctx: Ctx, team: TeamRow, userId: number): boolean {
+    return (
+        team.private === 0 ||
+        ctx.db.get(
+            `SELECT 1 FROM users WHERE id = $u AND (role = 'admin'
+                OR id IN (SELECT user_id FROM team_members WHERE team_id = $t))`,
+            { t: team.id, u: userId },
+        ) !== undefined
+    );
+}
+
 /** A member who may work on the team's issues: not disabled, and in the team if it is private. */
 function assignable(ctx: Ctx, v: Viewer, team: TeamRow, value: unknown): UserRow {
     const u = value === "me" ? v.user : userByHandle(ctx, v, value);
     if (u === null)
         throw badRequest('the operator can\'t be assigned; name a member instead of "me"');
     if (u.disabled_at !== null) throw conflict(`${u.handle} is disabled`);
-    if (
-        team.private === 1 &&
-        u.role !== "admin" &&
-        ctx.db.get("SELECT 1 FROM team_members WHERE team_id = $t AND user_id = $u", {
-            t: team.id,
-            u: u.id,
-        }) === undefined
-    )
+    if (!canWorkIn(ctx, team, u.id))
         throw badRequest(`${u.handle} is not in the private team ${team.key}`);
     return u;
 }
@@ -558,6 +564,72 @@ export function deleteIssue(ctx: Ctx, v: Viewer, p: P) {
     return { removed: 1 };
 }
 
+/**
+ * Moves an issue to another team: it gets that team's next key, and its old key keeps finding
+ * it. Its state becomes the new team's state of the same name, or of the same type. It leaves
+ * its cycle, and its assignee if they can't work in the new team.
+ */
+export function moveIssue(ctx: Ctx, v: Viewer, p: P) {
+    const issue = visibleIssue(ctx, v, p.issue);
+    const target = visibleTeam(ctx, v, p.team);
+    const from = issueKey(ctx, issue);
+    if (target.id === issue.team_id) throw badRequest(`${from} is already in ${target.key}`);
+    if (issue.claimed_by !== null)
+        throw conflict(
+            `${from} is claimed by @${handleOf(ctx, issue.claimed_by)}; release the claim first`,
+        );
+    const state = ctx.db.get<StateRow>("SELECT * FROM states WHERE id = $id", {
+        id: issue.state_id,
+    }) as StateRow;
+    const to =
+        p.state !== undefined
+            ? stateByName(ctx, target.id, p.state)
+            : (ctx.db.get<StateRow>("SELECT * FROM states WHERE team_id = $t AND name = $n", {
+                  t: target.id,
+                  n: state.name,
+              }) ??
+              firstState(ctx, target.id, state.type) ??
+              firstState(ctx, target.id, "unstarted") ??
+              (firstState(ctx, target.id, "backlog") as StateRow));
+    const number = (
+        ctx.db.get<{ n: number }>("SELECT next_number AS n FROM teams WHERE id = $t", {
+            t: target.id,
+        }) as { n: number }
+    ).n;
+    ctx.db.run("UPDATE teams SET next_number = next_number + 1 WHERE id = $t", { t: target.id });
+    ctx.db.run("INSERT INTO issue_aliases (team_id, number, issue_id) VALUES ($t, $n, $i)", {
+        t: issue.team_id,
+        n: issue.number,
+        i: issue.id,
+    });
+    const keepState = to.type === state.type && to.name.toLowerCase() === state.name.toLowerCase();
+    ctx.db.run(
+        `UPDATE issues SET team_id = $t, number = $n, cycle_id = NULL, updated_at = $now
+            ${keepState ? ", state_id = $s" : ""} WHERE id = $id`,
+        {
+            t: target.id,
+            n: number,
+            now: ctx.now(),
+            id: issue.id,
+            ...(keepState ? { s: to.id } : {}),
+        },
+    );
+    const key = `${target.key}-${number}`;
+    activity(ctx, v, issue.id, "moved", { from, to: key });
+    if (!keepState) setState(ctx, v, issue.id, to, null);
+    if (issue.cycle_id !== null)
+        activity(ctx, v, issue.id, "cycle", { from: cycleNumber(ctx, issue.cycle_id), to: null });
+    if (issue.assignee_id !== null && !canWorkIn(ctx, target, issue.assignee_id)) {
+        ctx.db.run("UPDATE issues SET assignee_id = NULL WHERE id = $id", { id: issue.id });
+        activity(ctx, v, issue.id, "assignee", {
+            from: handleOf(ctx, issue.assignee_id),
+            to: null,
+        });
+    }
+    audit(ctx, v, v.workspace.id, "issue.move", from, { to: key });
+    return { issue: load(ctx, v, issue.id) };
+}
+
 function comment(ctx: Ctx, v: Viewer, issueId: number, body: string): number {
     const { id } = ctx.db.run(
         "INSERT INTO comments (issue_id, author_id, body, created_at) VALUES ($i, $a, $b, $now)",
@@ -783,6 +855,18 @@ export function deleteComment(ctx: Ctx, v: Viewer, p: P) {
  * can't see that issue's team, so a private team's keys never show on a public issue.
  */
 function hideKeys(ctx: Ctx, v: Viewer, kind: string, detail: Record<string, unknown>) {
+    if (kind === "moved") {
+        // Both keys are the issue's own, but either may be in a team the viewer can't see.
+        for (const f of ["from", "to"]) {
+            try {
+                visibleTeam(ctx, v, ISSUE_KEY.exec(String(detail[f]))?.[1]);
+            } catch (err) {
+                if (!(err instanceof ApiError)) throw err;
+                detail[f] = "another team";
+            }
+        }
+        return detail;
+    }
     const fields = kind === "relation" ? ["issue"] : kind === "parent" ? ["from", "to"] : [];
     for (const f of fields) {
         const key = detail[f];

@@ -6,6 +6,7 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ### Added
 
+- Moving an issue to another team, from the issue page, the API or `issuefold move-issue`. It gets the new team's next key and keeps its state by name or kind; its old key still finds it, also in GitHub branch names and pull requests. A private team's old keys work only for people who can see that team, and the move is in the audit log.
 - `issuefold import linear` reads every comment of an issue from Linear's API, page by page, instead of only the first 100.
 
 ## [0.1.0]

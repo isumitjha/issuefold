@@ -112,10 +112,11 @@ export function insertImported(
         number !== null &&
         Number.isSafeInteger(number) &&
         number > 0 &&
-        ctx.db.get("SELECT 1 FROM issues WHERE team_id = $t AND number = $n", {
-            t: team.id,
-            n: number,
-        }) === undefined;
+        ctx.db.get(
+            `SELECT 1 FROM issues WHERE team_id = $t AND number = $n
+             UNION ALL SELECT 1 FROM issue_aliases WHERE team_id = $t AND number = $n`,
+            { t: team.id, n: number },
+        ) === undefined;
     const n = free
         ? (number as number)
         : (

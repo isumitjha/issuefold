@@ -195,19 +195,34 @@ function issuesFor(ctx: Ctx, r: RepoRow, keys: string[]) {
     const out: { id: number; key: string; team: TeamRow; state: StateRow }[] = [];
     for (const key of keys) {
         const [teamKey, n] = key.split("-") as [string, string];
-        const team = ctx.db.get<TeamRow>(
+        const named = ctx.db.get<TeamRow>(
             "SELECT * FROM teams WHERE workspace_id = $w AND key = $k",
             {
                 w: r.workspace_id,
                 k: teamKey,
             },
         );
-        if (team === undefined || (allowed !== null && !allowed.includes(team.id))) continue;
-        const issue = ctx.db.get<{ id: number; state_id: number }>(
-            "SELECT id, state_id FROM issues WHERE team_id = $t AND number = $n",
-            { t: team.id, n: Number(n) },
-        );
-        if (issue === undefined) continue;
+        if (named === undefined) continue;
+        const at = { t: named.id, n: Number(n) };
+        // A key the issue had before it moved to another team still finds it.
+        const issue =
+            ctx.db.get<{ id: number; state_id: number; team_id: number }>(
+                "SELECT id, state_id, team_id FROM issues WHERE team_id = $t AND number = $n",
+                at,
+            ) ??
+            ctx.db.get<{ id: number; state_id: number; team_id: number }>(
+                `SELECT i.id, i.state_id, i.team_id FROM issue_aliases a JOIN issues i ON i.id = a.issue_id
+                 WHERE a.team_id = $t AND a.number = $n`,
+                at,
+            );
+        if (issue === undefined || (allowed !== null && !allowed.includes(issue.team_id))) continue;
+        if (out.some((o) => o.id === issue.id)) continue;
+        const team =
+            issue.team_id === named.id
+                ? named
+                : (ctx.db.get<TeamRow>("SELECT * FROM teams WHERE id = $t", {
+                      t: issue.team_id,
+                  }) as TeamRow);
         const state = ctx.db.get<StateRow>("SELECT * FROM states WHERE id = $s", {
             s: issue.state_id,
         }) as StateRow;

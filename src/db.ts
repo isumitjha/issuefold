@@ -150,6 +150,14 @@ CREATE INDEX IF NOT EXISTS issues_claimed ON issues (claimed_by);
 CREATE INDEX IF NOT EXISTS issues_parent ON issues (parent_id);
 CREATE INDEX IF NOT EXISTS issues_project ON issues (project_id);
 CREATE INDEX IF NOT EXISTS issues_cycle ON issues (cycle_id);
+-- Keys an issue had in other teams before it moved, so links to them keep working.
+CREATE TABLE IF NOT EXISTS issue_aliases (
+    team_id INTEGER NOT NULL REFERENCES teams (id) ON DELETE CASCADE,
+    number INTEGER NOT NULL,
+    issue_id INTEGER NOT NULL REFERENCES issues (id) ON DELETE CASCADE,
+    PRIMARY KEY (team_id, number)
+);
+CREATE INDEX IF NOT EXISTS issue_aliases_issue ON issue_aliases (issue_id);
 CREATE TABLE IF NOT EXISTS issue_labels (
     issue_id INTEGER NOT NULL REFERENCES issues (id) ON DELETE CASCADE,
     label_id INTEGER NOT NULL REFERENCES labels (id) ON DELETE CASCADE,

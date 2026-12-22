@@ -220,6 +220,24 @@ describe("GitHub sync", () => {
         );
     });
 
+    it("links an issue that moved to another team by its old key, within the repository's teams", async () => {
+        const { w, repo, secret } = setup();
+        w.call(OPERATOR, "createTeam", { ...W, key: "WEB", name: "Web" });
+        w.call(OPERATOR, "updateRepo", { ...W, repo, teams: ["ENG", "WEB"] });
+        w.call(OPERATOR, "moveIssue", { ...W, issue: "ENG-3", team: "WEB" });
+        const r = await deliver(w, repo, "create", fixture("create"), secret);
+        expect(r.data.linked).toBe(1);
+        expect(w.call(OPERATOR, "getIssue", { ...W, issue: "WEB-1" }).data.links[0].ref).toBe(
+            "feature/ENG-3-dark-mode",
+        );
+        // A repository limited to the old team no longer reaches the issue.
+        w.call(OPERATOR, "updateRepo", { ...W, repo, teams: ["ENG"] });
+        expect((await deliver(w, repo, "delete", fixture("create"), secret)).data.linked).toBe(0);
+        expect(w.call(OPERATOR, "getIssue", { ...W, issue: "WEB-1" }).data.links[0].state).toBe(
+            "open",
+        );
+    });
+
     it("finds issue keys in branch names, titles and descriptions", () => {
         expect(
             mentionedKeys(

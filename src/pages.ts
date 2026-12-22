@@ -649,6 +649,7 @@ export function cyclesPage(
 
 const HISTORY: Record<string, (d: Record<string, unknown>) => string> = {
     created: () => "created the issue",
+    moved: (d) => `moved it from ${d.from} to ${d.to}`,
     state: (d) => `moved it from ${d.from} to ${d.to}`,
     title: () => "renamed it",
     description: () => "edited the description",
@@ -750,6 +751,27 @@ export function issuePage(
             ${!closed && (write || mine) ? opForm(c, "closeIssue", [hidden("issue", i.key), hidden("reason", "canceled")], "Cancel issue", { cls: "quiet" }) : ""}
             ${isAdmin(c) ? opForm(c, "deleteIssue", hidden("issue", i.key), "Delete", { danger: true, cls: "confirm" }) : ""}
         </div>
+        ${
+            write && !i.claimedBy && o.teams.some((t) => t.key !== i.team)
+                ? opForm(
+                      c,
+                      "moveIssue",
+                      [
+                          hidden("issue", i.key),
+                          select(
+                              "team",
+                              o.teams
+                                  .filter((t) => t.key !== i.team)
+                                  .map((t): [string, string] => [t.key, `${t.name} (${t.key})`]),
+                              null,
+                              "Move to team",
+                          ),
+                      ],
+                      "Move",
+                      { cls: "row-form" },
+                  )
+                : ""
+        }
         <dl class="facts small">
             <dt>Created</dt><dd>${when(i.createdAt)}${i.creator ? ` by @${i.creator}` : ""}</dd>
             <dt>Updated</dt><dd>${when(i.updatedAt)}</dd>
