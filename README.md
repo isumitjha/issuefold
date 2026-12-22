@@ -9,6 +9,7 @@ Teams plan work in issues, and more and more of that work is now done by coding 
 ## What works today
 
 - **Issues.** Workspaces with teams; each team has its own workflow of states (backlog, not started, started, done, canceled), and issue keys like `ENG-12`. Issues have a title, a Markdown description, priority, estimate, labels, assignee, due date, sub-issues, and relations (blocks, blocked by, duplicates, related). Comments, and a full history of every change. An issue can move to another team: it gets the next key there (ENG-12 becomes WEB-4), keeps its state by name or kind, and its old key, in links and in branch names, still leads to it. It leaves its cycle, since cycles belong to a team, and a claimed issue moves only once the claim is released.
+- **Templates.** Each team can keep issue templates, such as a bug report or an agent task: a description, acceptance criteria, a priority, labels and whether new issues are agent-ready. The new issue page offers them and fills its form from the one you pick; the API, the CLI and MCP clients pass `template` to `createIssue`, and whatever the call sets itself wins. Admins add and remove templates in **Settings → Teams**.
 - **Projects and cycles.** Projects with milestones and progress. Cycles of one to eight weeks per team; when a cycle ends, its unfinished issues roll over into the next one on their own.
 - **Search and views.** Full-text search over titles, descriptions and acceptance criteria (SQLite FTS5, with stemming and prefixes), and saved filters you keep to yourself or share.
 - **Agents as teammates.** Agent accounts with their own API tokens, limited by scope and by team. Issues marked **agent-ready** carry acceptance criteria; an agent claims one atomically (of any number of agents at once, exactly one wins) for as long as it keeps updating it, works on it, records its branch and pull request, and closes it or gives it back with a note. Every board has an **agent lane**: which agent is on what, when it last did something, and its branch and PR.
@@ -104,7 +105,7 @@ Over stdio, with issuefold built on the agent's machine, the client starts `issu
 
 `issuefold mcp` refuses to start without `ISSUEFOLD_URL` and a token. Only with `--operator`, on the server itself, does it open the local database as the operator, who sees and may change everything in every team: never give that to an agent you would not give the server to.
 
-The tools are `list_issues`, `search_issues`, `get_issue`, `create_issue`, `update_issue`, `claim_issue`, `release_issue`, `close_issue`, `add_comment`, `add_relation`, `list_teams`, `list_projects`, `list_cycles`, `list_agent_work` and `get_workspace`. Each call goes through the same API with the token's scopes and teams. **Every tool that changes something is a dry run unless it is called with `dryRun: false`**, and the server tells agents so when they connect. Tools that hand out credentials (tokens, sign-in links, webhook secrets) are not offered, and API tokens can't call them at all.
+The tools are `list_issues`, `search_issues`, `get_issue`, `create_issue`, `update_issue`, `claim_issue`, `release_issue`, `close_issue`, `add_comment`, `add_relation`, `list_teams`, `list_templates`, `list_projects`, `list_cycles`, `list_agent_work` and `get_workspace`. Each call goes through the same API with the token's scopes and teams. **Every tool that changes something is a dry run unless it is called with `dryRun: false`**, and the server tells agents so when they connect. Tools that hand out credentials (tokens, sign-in links, webhook secrets) are not offered, and API tokens can't call them at all.
 
 A typical loop: `list_issues` with `agentReady: true, claimed: false, open: true`; `get_issue` to read the acceptance criteria; `claim_issue` (a conflict means another agent got there first: pick another); `update_issue` with `branch` and `prUrl`; `add_comment` with progress (any update keeps the claim alive; one left without updates for the team's claim time, 24 hours by default, is released); `close_issue`, or `release_issue` with a comment saying why.
 
@@ -156,6 +157,7 @@ issuefold update-issue --workspace acme --issue ENG-12 --state "In Review"      
 issuefold update-issue --workspace acme --issue ENG-12 --state "In Review" --yes
 issuefold update-team --workspace acme --team ENG --cycle-weeks 2 --yes
 issuefold move-issue --workspace acme --issue ENG-12 --team WEB --yes                # now WEB-4
+issuefold create-issue --workspace acme --team ENG --title "Search is slow" --template "Bug report" --yes
 ```
 
 On the server, commands use the database directly as the operator. Elsewhere, create a token (**your name → API tokens**) and set `ISSUEFOLD_URL` and `ISSUEFOLD_TOKEN`. Over HTTP, send `Authorization: Bearer ifd_…` and add `?dryRun=true` to any change.
@@ -188,7 +190,7 @@ Report vulnerabilities privately; see [SECURITY.md](SECURITY.md).
 
 ## What is missing
 
-Not built yet: notifications (email or in-app), mentions, file attachments, issue templates, custom fields, triage rules, SLAs, roadmaps across projects, initiatives, insights and charts, Slack and other integrations, outgoing webhooks, real-time updates between open pages, archived issues, single sign-on, translations, and importing cycles from Linear.
+Not built yet: notifications (email or in-app), mentions, file attachments, custom fields, triage rules, SLAs, roadmaps across projects, initiatives, insights and charts, Slack and other integrations, outgoing webhooks, real-time updates between open pages, archived issues, single sign-on, translations, and importing cycles from Linear.
 
 ## How it is built
 

@@ -178,6 +178,15 @@ export interface TokenJson {
     lastUsedAt: string | null;
 }
 
+export interface TemplateJson {
+    name: string;
+    description: string;
+    acceptance: string;
+    priority: string;
+    labels: string[];
+    agentReady: boolean;
+}
+
 export interface LabelJson {
     name: string;
     color: string;
@@ -648,7 +657,8 @@ export function cyclesPage(
 }
 
 const HISTORY: Record<string, (d: Record<string, unknown>) => string> = {
-    created: () => "created the issue",
+    created: (d) =>
+        d.template ? `created the issue from the template ${d.template}` : "created the issue",
     moved: (d) => `moved it from ${d.from} to ${d.to}`,
     state: (d) => `moved it from ${d.from} to ${d.to}`,
     title: () => "renamed it",
@@ -888,27 +898,40 @@ export function newIssuePage(
     team: string | null,
     parent: string | null,
     o: Options,
+    t: { templates: Record<string, TemplateJson[]>; chosen: TemplateJson | null },
 ): string {
+    const from = t.chosen;
+    const choices = o.teams.filter((x) => (t.templates[x.key] ?? []).length > 0);
+    const query = (key: string, name: string) =>
+        `?team=${encodeURIComponent(key)}&template=${encodeURIComponent(name)}${parent ? `&parent=${encodeURIComponent(parent)}` : ""}`;
     return layout(
         "New issue",
         c,
         html`<div class="card narrow"><h1>New issue</h1>
+        ${
+            choices.length > 0
+                ? html`<p class="small">Start from a template: ${choices.map(
+                      (x) =>
+                          html`<span class="muted">${x.key}</span> ${(t.templates[x.key] ?? []).map((tpl) => html`<a href="${base(c)}/new${query(x.key, tpl.name)}"${on(tpl === from, 'aria-current="true"')}>${tpl.name}</a> `)}`,
+                  )}</p>`
+                : ""
+        }
         ${opForm(
             c,
             "createIssue",
             [
                 select(
                     "team",
-                    o.teams.map((t): [string, string] => [t.key, `${t.name} (${t.key})`]),
+                    o.teams.map((x): [string, string] => [x.key, `${x.name} (${x.key})`]),
                     team?.toUpperCase() ?? o.teams[0]?.key ?? "",
                     "Team",
                 ),
                 html`<label>Title <input name="title" required maxlength="300" autofocus></label>`,
-                html`<label>Description (Markdown) <textarea name="description" rows="6"></textarea></label>`,
+                html`<label>Description (Markdown) <textarea name="description" rows="6">${from?.description ?? ""}</textarea></label>`,
                 select(
                     "priority",
                     PRIORITIES.map((p): [string, string] => [p, PRIORITY_LABELS[p] as string]),
-                    "none",
+                    from?.priority ?? "none",
                     "Priority",
                 ),
                 select(
@@ -924,13 +947,13 @@ export function newIssuePage(
                     "Assignee",
                 ),
                 o.labels.length > 0
-                    ? html`<label>Labels <select name="labels" multiple size="${Math.min(o.labels.length, 6)}">${o.labels.map((l) => html`<option value="${l.name}">${l.name}</option>`)}</select></label>`
+                    ? html`<label>Labels <select name="labels" multiple size="${Math.min(o.labels.length, 6)}">${o.labels.map((l) => html`<option value="${l.name}"${on(from?.labels.includes(l.name) ?? false, "selected")}>${l.name}</option>`)}</select></label>`
                     : "",
                 parent
                     ? html`<label>Parent <input name="parent" value="${parent}" maxlength="20"></label>`
                     : "",
-                html`<label>Acceptance criteria (Markdown) <textarea name="acceptance" rows="4" placeholder="- [ ] What must be true when this is done"></textarea></label>`,
-                html`<label class="check">${hidden("agentReady", "false")}<input type="checkbox" name="agentReady" value="true"> Agent-ready: an agent may claim it</label>`,
+                html`<label>Acceptance criteria (Markdown) <textarea name="acceptance" rows="4" placeholder="- [ ] What must be true when this is done">${from?.acceptance ?? ""}</textarea></label>`,
+                html`<label class="check">${hidden("agentReady", "false")}<input type="checkbox" name="agentReady" value="true"${on(from?.agentReady ?? false, "checked")}> Agent-ready: an agent may claim it</label>`,
             ],
             "Create issue",
             { cls: "stack", back: `${base(c)}/new` },
@@ -1153,6 +1176,7 @@ export function settingsPage(
     d: {
         members: MemberJson[];
         teams: TeamJson[];
+        templates: Record<string, TemplateJson[]>;
         labels: LabelJson[];
         tokens: TokenJson[];
         repos: RepoJson[];
@@ -1319,6 +1343,41 @@ export function settingsPage(
                     "Add state",
                     { cls: "row-form" },
                 )}
+                <h3>Templates</h3>
+                ${
+                    (d.templates[t.key] ?? []).length === 0
+                        ? html`<p class="empty">None yet. A template is what a new issue starts with: a description, acceptance criteria, a priority and labels.</p>`
+                        : html`<ul class="plain">${(d.templates[t.key] ?? []).map(
+                              (tpl) =>
+                                  html`<li><a href="${base(c)}/new?team=${encodeURIComponent(t.key)}&amp;template=${encodeURIComponent(tpl.name)}">${tpl.name}</a>${tpl.agentReady ? html` <span class="badge">agent-ready</span>` : ""}
+                        ${opForm(c, "deleteTemplate", [hidden("team", t.key), hidden("template", tpl.name)], "Delete", { cls: "inline quiet" })}</li>`,
+                          )}</ul>`
+                }
+                <details><summary>New template</summary>${opForm(
+                    c,
+                    "createTemplate",
+                    [
+                        hidden("team", t.key),
+                        html`<label>Name <input name="name" required maxlength="80" placeholder="Bug report"></label>`,
+                        html`<label>Description (Markdown) <textarea name="description" rows="6"></textarea></label>`,
+                        html`<label>Acceptance criteria (Markdown) <textarea name="acceptance" rows="4"></textarea></label>`,
+                        select(
+                            "priority",
+                            PRIORITIES.map((p): [string, string] => [
+                                p,
+                                PRIORITY_LABELS[p] as string,
+                            ]),
+                            "none",
+                            "Priority",
+                        ),
+                        d.labels.length > 0
+                            ? html`<label>Labels <select name="labels" multiple size="${Math.min(d.labels.length, 6)}">${d.labels.map((l) => html`<option value="${l.name}">${l.name}</option>`)}</select></label>`
+                            : "",
+                        html`<label class="check">${hidden("agentReady", "false")}<input type="checkbox" name="agentReady" value="true"> Agent-ready</label>`,
+                    ],
+                    "Add template",
+                    { cls: "stack" },
+                )}</details>
             </details>`,
         )}
         <details><summary>New team</summary>${opForm(

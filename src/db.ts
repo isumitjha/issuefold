@@ -75,6 +75,20 @@ CREATE TABLE IF NOT EXISTS labels (
     color TEXT NOT NULL,
     UNIQUE (workspace_id, name)
 );
+-- What a new issue of the team starts with, unless its creator sets it. Labels are names.
+CREATE TABLE IF NOT EXISTS templates (
+    id INTEGER PRIMARY KEY,
+    team_id INTEGER NOT NULL REFERENCES teams (id) ON DELETE CASCADE,
+    name TEXT NOT NULL COLLATE NOCASE,
+    description TEXT NOT NULL DEFAULT '',
+    acceptance TEXT NOT NULL DEFAULT '',
+    priority INTEGER NOT NULL DEFAULT 0 CHECK (priority BETWEEN 0 AND 4),
+    labels TEXT NOT NULL DEFAULT '[]',
+    agent_ready INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    UNIQUE (team_id, name),
+    CHECK (agent_ready = 0 OR acceptance <> '')
+);
 CREATE TABLE IF NOT EXISTS projects (
     id INTEGER PRIMARY KEY,
     workspace_id INTEGER NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { badRequest, conflict, notFound } from "../errors.ts";
-import { STATE_TYPES, type StateType } from "../operations.ts";
+import { PRIORITIES, STATE_TYPES, type StateType } from "../operations.ts";
 import {
     activity,
     audit,
@@ -13,6 +13,7 @@ import {
     stateByName,
     type TeamRow,
     teamStates,
+    text,
     userByHandle,
     type Viewer,
     visibleTeam,
@@ -378,6 +379,115 @@ export function deleteLabel(ctx: Ctx, v: Viewer, p: P) {
     if (r.changes === 0) throw notFound("no such label");
     audit(ctx, v, v.workspace.id, "label.delete", String(p.label));
     return { removed: r.changes };
+}
+
+// --- templates ------------------------------------------------------------------------------
+
+interface TemplateRow {
+    id: number;
+    team_id: number;
+    name: string;
+    description: string;
+    acceptance: string;
+    priority: number;
+    labels: string;
+    agent_ready: number;
+}
+
+/** A template as the API shows it. Labels deleted since it was made are left out. */
+function templateJson(ctx: Ctx, t: TemplateRow) {
+    const labels = (JSON.parse(t.labels) as string[]).filter(
+        (n) =>
+            ctx.db.get(
+                `SELECT 1 FROM labels WHERE name = $n
+                 AND workspace_id = (SELECT workspace_id FROM teams WHERE id = $t)`,
+                { n, t: t.team_id },
+            ) !== undefined,
+    );
+    return {
+        name: t.name,
+        description: t.description,
+        acceptance: t.acceptance,
+        priority: PRIORITIES[t.priority] as string,
+        labels,
+        agentReady: t.agent_ready === 1,
+    };
+}
+
+export function listTemplates(ctx: Ctx, v: Viewer, p: P) {
+    const t = visibleTeam(ctx, v, p.team);
+    const rows = ctx.db.all<TemplateRow>(
+        "SELECT * FROM templates WHERE team_id = $t ORDER BY name",
+        { t: t.id },
+    );
+    return { templates: rows.map((r) => templateJson(ctx, r)) };
+}
+
+export function createTemplate(ctx: Ctx, v: Viewer, p: P) {
+    const t = visibleTeam(ctx, v, p.team);
+    const name = line(p.name, "name", 1, 80);
+    const acceptance = text(p.acceptance ?? "", "acceptance", 20_000);
+    if (p.agentReady === true && acceptance === "")
+        throw badRequest("an agent-ready template needs acceptance criteria");
+    const labels = ((p.labels as string[] | undefined) ?? []).map((n) => {
+        const l = ctx.db.get<{ name: string }>(
+            "SELECT name FROM labels WHERE workspace_id = $w AND name = $n",
+            { w: v.workspace.id, n: n.trim() },
+        );
+        if (l === undefined) throw badRequest(`no label called ${n}; create it first`);
+        return l.name;
+    });
+    if (
+        ctx.db.get("SELECT 1 FROM templates WHERE team_id = $t AND name = $n", { t: t.id, n: name })
+    )
+        throw conflict(`${t.key} has a template called ${name}`);
+    const { id } = ctx.db.run(
+        `INSERT INTO templates (team_id, name, description, acceptance, priority, labels, agent_ready, created_at)
+         VALUES ($t, $n, $d, $a, $p, $l, $r, $now)`,
+        {
+            t: t.id,
+            n: name,
+            d: text(p.description ?? "", "description", 50_000),
+            a: acceptance,
+            p: PRIORITIES.indexOf((p.priority ?? "none") as (typeof PRIORITIES)[number]),
+            l: JSON.stringify([...new Set(labels)]),
+            r: p.agentReady === true ? 1 : 0,
+            now: ctx.now(),
+        },
+    );
+    audit(ctx, v, v.workspace.id, "template.create", t.key, { name });
+    return {
+        template: templateJson(
+            ctx,
+            ctx.db.get<TemplateRow>("SELECT * FROM templates WHERE id = $id", {
+                id,
+            }) as TemplateRow,
+        ),
+    };
+}
+
+export function deleteTemplate(ctx: Ctx, v: Viewer, p: P) {
+    const t = visibleTeam(ctx, v, p.team);
+    const r = ctx.db.run("DELETE FROM templates WHERE team_id = $t AND name = $n", {
+        t: t.id,
+        n: String(p.template).trim(),
+    });
+    if (r.changes === 0) throw notFound("no such template");
+    audit(ctx, v, v.workspace.id, "template.delete", t.key, { name: String(p.template) });
+    return { removed: r.changes };
+}
+
+/** The fields a template gives a new issue, as createIssue takes them. */
+export function templateFields(ctx: Ctx, t: TeamRow, name: unknown) {
+    const row = ctx.db.get<TemplateRow>(
+        "SELECT * FROM templates WHERE team_id = $t AND name = $n",
+        {
+            t: t.id,
+            n: String(name).trim(),
+        },
+    );
+    if (row === undefined) throw badRequest(`${t.key} has no template called ${String(name)}`);
+    return templateJson(ctx, row);
 }
 
 // --- cycles ---------------------------------------------------------------------------------

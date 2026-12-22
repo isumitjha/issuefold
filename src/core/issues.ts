@@ -28,7 +28,7 @@ import {
     visibleTeam,
     visibleTeamIds,
 } from "./context.ts";
-import { type CycleRow, cycleFor, setState } from "./teams.ts";
+import { type CycleRow, cycleFor, setState, templateFields } from "./teams.ts";
 
 const HOUR = 3_600_000;
 
@@ -520,9 +520,11 @@ export function insertIssue(
 
 export function createIssue(ctx: Ctx, v: Viewer, p: P) {
     const team = visibleTeam(ctx, v, p.team);
+    const template = p.template === undefined ? null : templateFields(ctx, team, p.template);
     const issue = insertIssue(ctx, team, line(p.title, "title", 1, 300), v.user?.id ?? null);
-    applyFields(ctx, v, issue, team, p, true);
-    activity(ctx, v, issue.id, "created");
+    // What the call sets wins over the template.
+    applyFields(ctx, v, issue, team, { ...template, ...p }, true);
+    activity(ctx, v, issue.id, "created", template ? { template: template.name } : {});
     return { issue: load(ctx, v, issue.id) };
 }
 
