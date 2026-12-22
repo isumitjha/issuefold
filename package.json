@@ -1,6 +1,6 @@
 {
     "name": "issuefold",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "private": true,
     "description": "A fast, keyboard-first issue tracker you host yourself, where coding agents pick up, update and close issues through the same API people use",
     "license": "AGPL-3.0-only",

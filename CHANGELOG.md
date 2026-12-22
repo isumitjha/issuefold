@@ -4,6 +4,8 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+## [0.2.0]
+
 ### Added
 
 - Issue templates per team: a description, acceptance criteria, priority, labels and agent-ready, offered on the new issue page and as `template` when creating an issue through the API, the CLI or the MCP tool `create_issue`; `list_templates` lists them. Admins manage them in the settings. Templates of a private team are seen only by its members.
