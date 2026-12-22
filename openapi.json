@@ -3144,6 +3144,407 @@
                 ]
             }
         },
+        "/api/workspaces/{workspace}/teams/{team}/templates": {
+            "get": {
+                "operationId": "listTemplates",
+                "summary": "A team's issue templates: what a new issue starts with",
+                "description": "Needs the read scope.",
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "Workspace slug",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 40
+                        }
+                    },
+                    {
+                        "name": "team",
+                        "in": "path",
+                        "required": true,
+                        "description": "Team key, such as ENG",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 7
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TemplateList"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sign in first, or send an API token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not allowed: the role or the token's scopes don't permit it",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found (private teams and their issues look missing to people who can't see them)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflicts with the current state, such as an issue another agent claimed first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Rate limited; see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "session": []
+                    }
+                ]
+            },
+            "post": {
+                "operationId": "createTemplate",
+                "summary": "Add an issue template to a team",
+                "description": "Needs the admin scope.",
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "Workspace slug",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 40
+                        }
+                    },
+                    {
+                        "name": "team",
+                        "in": "path",
+                        "required": true,
+                        "description": "Team key, such as ENG",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 7
+                        }
+                    },
+                    {
+                        "name": "dryRun",
+                        "in": "query",
+                        "required": false,
+                        "description": "Validate and run the change, then undo it; the answer is { dryRun: true, result }",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TemplateResult"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sign in first, or send an API token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not allowed: the role or the token's scopes don't permit it",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found (private teams and their issues look missing to people who can't see them)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflicts with the current state, such as an issue another agent claimed first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Rate limited; see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "description": "Name, such as Bug report"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "maxLength": 50000,
+                                        "description": "Markdown"
+                                    },
+                                    "acceptance": {
+                                        "type": "string",
+                                        "maxLength": 20000,
+                                        "description": "Acceptance criteria, in Markdown"
+                                    },
+                                    "priority": {
+                                        "type": "string",
+                                        "enum": ["none", "urgent", "high", "medium", "low"],
+                                        "description": "Priority"
+                                    },
+                                    "labels": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        },
+                                        "description": "Label names"
+                                    },
+                                    "agentReady": {
+                                        "type": "boolean",
+                                        "description": "New issues are agent-ready (needs acceptance criteria)"
+                                    },
+                                    "dryRun": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "required": ["name"]
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "session": []
+                    }
+                ]
+            }
+        },
+        "/api/workspaces/{workspace}/teams/{team}/templates/{template}": {
+            "delete": {
+                "operationId": "deleteTemplate",
+                "summary": "Delete an issue template; issues made from it are not touched",
+                "description": "Needs the admin scope.",
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "Workspace slug",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 40
+                        }
+                    },
+                    {
+                        "name": "team",
+                        "in": "path",
+                        "required": true,
+                        "description": "Team key, such as ENG",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 7
+                        }
+                    },
+                    {
+                        "name": "template",
+                        "in": "path",
+                        "required": true,
+                        "description": "Template name",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 80
+                        }
+                    },
+                    {
+                        "name": "dryRun",
+                        "in": "query",
+                        "required": false,
+                        "description": "Validate and run the change, then undo it; the answer is { dryRun: true, result }",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Removed"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid parameters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Sign in first, or send an API token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Not allowed: the role or the token's scopes don't permit it",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Not found (private teams and their issues look missing to people who can't see them)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflicts with the current state, such as an issue another agent claimed first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Rate limited; see Retry-After",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearer": []
+                    },
+                    {
+                        "session": []
+                    }
+                ]
+            }
+        },
         "/api/workspaces/{workspace}/issues": {
             "get": {
                 "operationId": "listIssues",
@@ -3583,6 +3984,11 @@
                                         "type": "string",
                                         "maxLength": 20000,
                                         "description": "Acceptance criteria, in Markdown: what done means"
+                                    },
+                                    "template": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "description": "Name of one of the team's templates: it fills in what this call does not set"
                                     },
                                     "dryRun": {
                                         "type": "boolean"
@@ -7400,6 +7806,64 @@
                     }
                 },
                 "required": ["team"]
+            },
+            "Template": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "Markdown"
+                    },
+                    "acceptance": {
+                        "type": "string",
+                        "description": "Markdown"
+                    },
+                    "priority": {
+                        "type": "string",
+                        "enum": ["none", "urgent", "high", "medium", "low"]
+                    },
+                    "labels": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "agentReady": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "name",
+                    "description",
+                    "acceptance",
+                    "priority",
+                    "labels",
+                    "agentReady"
+                ]
+            },
+            "TemplateList": {
+                "type": "object",
+                "properties": {
+                    "templates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Template"
+                        }
+                    }
+                },
+                "required": ["templates"]
+            },
+            "TemplateResult": {
+                "type": "object",
+                "properties": {
+                    "template": {
+                        "$ref": "#/components/schemas/Template"
+                    }
+                },
+                "required": ["template"]
             },
             "Label": {
                 "type": "object",

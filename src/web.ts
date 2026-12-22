@@ -444,6 +444,15 @@ export class Web {
             if (r.status >= 400) throw new PageError(r);
             return r.data as T;
         };
+        const templatesOf = (teams: { key: string }[]) =>
+            Object.fromEntries(
+                teams.map((t) => [
+                    t.key,
+                    data<{ templates: pages.TemplateJson[] }>(
+                        call("listTemplates", { team: t.key }),
+                    ).templates,
+                ]),
+            );
         try {
             if (first === "do" && rest.length === 1)
                 return only("POST") ?? (await this.formPost(v, ws, principal, c));
@@ -555,14 +564,18 @@ export class Web {
                 );
             }
             if (first === "new" && rest.length === 1) {
+                const o = this.listOptions(call);
+                const templates = templatesOf(o.teams);
+                const team = v.url.searchParams.get("team")?.toUpperCase() ?? null;
+                const name = v.url.searchParams.get("template")?.toLowerCase();
                 return page(
                     200,
-                    pages.newIssuePage(
-                        c,
-                        v.url.searchParams.get("team"),
-                        v.url.searchParams.get("parent"),
-                        this.listOptions(call),
-                    ),
+                    pages.newIssuePage(c, team, v.url.searchParams.get("parent"), o, {
+                        templates,
+                        chosen:
+                            templates[team ?? ""]?.find((t) => t.name.toLowerCase() === name) ??
+                            null,
+                    }),
                 );
             }
             if (first === "projects" && rest.length === 1)
@@ -620,11 +633,13 @@ export class Web {
                             `/${ws.slug}`,
                         ),
                     );
+                const teams = data<{ teams: pages.TeamJson[] }>(call("listTeams")).teams;
                 return page(
                     200,
                     pages.settingsPage(c, {
                         members: data<{ members: pages.MemberJson[] }>(call("listMembers")).members,
-                        teams: data<{ teams: pages.TeamJson[] }>(call("listTeams")).teams,
+                        teams,
+                        templates: templatesOf(teams),
                         labels: data<{ labels: pages.LabelJson[] }>(call("listLabels")).labels,
                         tokens: data<{ tokens: pages.TokenJson[] }>(call("listTokens")).tokens,
                         repos: data<{ repos: pages.RepoJson[] }>(call("listRepos")).repos,

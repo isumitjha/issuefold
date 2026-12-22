@@ -111,6 +111,7 @@ describe("the MCP server", () => {
             "list_issues",
             "list_projects",
             "list_teams",
+            "list_templates",
             "release_issue",
             "search_issues",
             "update_issue",
